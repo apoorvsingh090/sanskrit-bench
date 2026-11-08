@@ -6,7 +6,7 @@
   "properties": {
     "id": {
       "type": "string",
-      "pattern": "^SPL-[A-Z]{2}-[0-9]{3}$",
+      "pattern": "^SPL-[A-Z]{2}-[0-9]{3,4}$",
       "description": "Stable ID, e.g. SPL-PA-001"
     },
     "track": {
