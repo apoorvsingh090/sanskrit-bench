@@ -10,6 +10,8 @@ Preds format (JSONL, one per line):
 Scoring:
   - MCQ / single-answer (choices present): normalized exact-match accuracy.
     A bare index ("1", "1.", "(b)") resolving to the correct choice counts.
+    An enumeration prefix on the choice text itself ("1. <text>"), or an
+    echoed answer label ("उत्तरम्: <text>"), is stripped before matching.
   - Short answer: exact-match (official) + whitespace token-F1 (informative only).
   - Long-form (sara, lekhana, grounded-long): token-F1 vs reference is
     informative only; flagged as needs_human_or_llm_judge.
@@ -35,6 +37,8 @@ from bench_common import (
 STRIP_CHARS = DEFAULT_STRIP + "\u0964"
 REPLACEMENTS = (("\u0901", "\u0902"),)
 INDEX_RE = re.compile(r"^\(?\s*([1-5a-eA-E])\s*[.\)]?\s*$")
+ENUM_PREFIX_RE = re.compile(r"^\s*\(?\s*(?:\d{1,2}|[a-eA-E])\s*[.)]\s+(.*)$", re.S)
+ANSWER_LABEL_RE = re.compile(r"^\s*उत्तरम्:\s*")
 
 PATHANA_TRACKS = {"pathana", "anumana", "grounded"}
 LEKHANA_TRACKS = {"vyakarana", "sara", "lekhana"}
@@ -67,6 +71,19 @@ def resolve_index(pred, choices):
     return pred
 
 
+def strip_answer_prefix(pred):
+    """Strip an echoed answer label and/or MCQ enumeration ('1. text', '(b) text').
+
+    Models frequently answer '1. <choice>' despite answer-only instructions;
+    the bare-index rule already credits '1', so '1. <text>' must not score 0
+    when the text itself is the gold answer. Original pred is always tried too.
+    """
+    s = to_str(pred).strip()
+    s = ANSWER_LABEL_RE.sub("", s, count=1)
+    m = ENUM_PREFIX_RE.match(s)
+    return m.group(1).strip() if m else s
+
+
 def prepare_gold(item):
     """Normalize the reference answers once per item (hot loop expects this)."""
     gold = to_str(item.get("answer", ""))
@@ -97,7 +114,7 @@ def score_item(item, pred, prepared=None):
     if not prepared["gold"].strip():
         return {"exact": 0, "token_f1": 0.0, "skipped_auto": True}
     choices = item.get("choices") if isinstance(item.get("choices"), list) else None
-    candidates = (pred, resolve_index(pred, choices))
+    candidates = (pred, resolve_index(pred, choices), strip_answer_prefix(pred))
     normalized_candidates = (normalize_text(c) for c in candidates)
     exact = int(any(c in prepared["normalized_answers"] for c in normalized_candidates))
     pred_tokens = tokenize_text(pred)
