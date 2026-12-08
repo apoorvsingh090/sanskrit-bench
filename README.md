@@ -16,6 +16,15 @@ linga-vachana, lakara, shastriya/vyavahara registers, lipyantara.
 SPL-Bench tests whether a model can **read simple Sanskrit gadya/katha and
 write correct Sanskrit** — from primary `A1` to shastriya `C1`.
 
+**Indic Bench family** — same harness design (stdlib-only scorer/validator),
+rebuilt per language:
+
+| Bench | Language | Focus |
+|---|---|---|
+| [HPL-Bench](https://github.com/apoorvsingh090/hpl-bench) | Hindi | पठन-बोध, व्याकरण, सार/लेखन, registers |
+| [TPL-Bench](https://github.com/apoorvsingh090/tamil-bench) | Tamil | வேற்றுமை cases, செந்தமிழ்/பேச்சு registers, Tanglish |
+| [SPL-Bench](https://github.com/apoorvsingh090/sanskrit-bench) (this repo) | Sanskrit | sandhi, samasa, vibhakti, lipyantara |
+
 ## Tracks (v0.1 seed: 50 items, target: 3000)
 
 | track | what it tests | scoring |
